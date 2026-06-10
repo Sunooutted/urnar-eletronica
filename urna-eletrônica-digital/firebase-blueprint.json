@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "Candidate": {
+      "title": "Candidato",
+      "description": "Um candidato em uma eleição.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome completo do candidato" },
+        "number": { "type": "string", "description": "Número eleitoral (ex: 13, 22)" },
+        "party": { "type": "string", "description": "Partido político" },
+        "role": { "type": "string", "enum": ["Presidente", "Governador"], "description": "Cargo disputado" },
+        "photoUrl": { "type": "string", "format": "uri", "description": "URL da foto do candidato" }
+      },
+      "required": ["name", "number", "party", "role"]
+    },
+    "Vote": {
+      "title": "Voto",
+      "description": "Um registro individual de voto.",
+      "type": "object",
+      "properties": {
+        "candidateId": { "type": "string", "description": "ID do candidato" },
+        "voterId": { "type": "string", "description": "ID do eleitor (UID)" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Data e hora do voto" },
+        "role": { "type": "string", "description": "Cargo do voto" }
+      },
+      "required": ["candidateId", "voterId", "timestamp", "role"]
+    },
+    "Voter": {
+      "title": "Eleitor",
+      "description": "Perfil do eleitor para controle de votação.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID do usuário" },
+        "votedRoles": { "type": "array", "items": { "type": "string" }, "description": "Lista de cargos nos quais já votou" }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/candidates/{candidateId}": {
+      "schema": "Candidate",
+      "description": "Coleção de candidatos disponíveis."
+    },
+    "/votes/{voteId}": {
+      "schema": "Vote",
+      "description": "Coleção de votos registrados."
+    },
+    "/voters/{voterId}": {
+      "schema": "Voter",
+      "description": "Controle de eleitores que já votaram."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Urna Eletrônica Digital",
+  "description": "Simulação segura e transparente de sistema de votação eletrônica com resultados em tempo real e trilha de auditoria.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

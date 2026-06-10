@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Candidate Rules
+    match /candidates/{candidateId} {
+      allow read: if true;
+      allow write: if false; // Only manual/admin setup for now
+    }
+
+    // Voter Tracking
+    match /voters/{voterId} {
+      allow read: if isOwner(voterId);
+      allow create: if isOwner(voterId) && isValidVoter(request.resource.data);
+      allow update: if isOwner(voterId) && isValidVoter(request.resource.data) 
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votedRoles']);
+    }
+
+    function isValidVoter(data) {
+      return data.userId == request.auth.uid 
+             && data.votedRoles is list 
+             && data.votedRoles.size() <= 10;
+    }
+
+    // Vote Rules
+    match /votes/{voteId} {
+      // Transparency: Anyone can list votes to count them, but individual lookups are restricted to prevent scraping details if we had more PII.
+      // Actually, for full transparency, listing is fine.
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() 
+                    && isValidVote(request.resource.data)
+                    && !hasAlreadyVoted(request.resource.data.role);
+    }
+
+    function isValidVote(data) {
+      return data.candidateId is string 
+             && data.voterId == request.auth.uid
+             && data.role in ['Presidente', 'Governador']
+             && data.timestamp == request.time;
+    }
+
+    function hasAlreadyVoted(role) {
+      // Check if the voter record already contains this role
+      return exists(/databases/$(database)/documents/voters/$(request.auth.uid))
+             && role in get(/databases/$(database)/documents/voters/$(request.auth.uid)).data.votedRoles;
+    }
+  }
+}

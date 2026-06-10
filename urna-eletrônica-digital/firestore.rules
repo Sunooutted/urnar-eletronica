@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper to check if user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Candidates are public
+    match /candidates/{candidateId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Voter tracking: Users can only see/edit their own status
+    match /voters/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Votes: Public can read all for results, but only users can create their own
+    match /votes/{voteId} {
+      allow read, list: if true;
+      allow create: if isSignedIn() 
+                    && request.resource.data.voterId == request.auth.uid
+                    && !hasAlreadyVoted(request.resource.data.role);
+    }
+
+    function hasAlreadyVoted(role) {
+      // Cross-reference with the voters collection for atomicity
+      return exists(/databases/$(database)/documents/voters/$(request.auth.uid))
+             && role in get(/databases/$(database)/documents/voters/$(request.auth.uid)).data.votedRoles;
+    }
+  }
+}
